@@ -1,3 +1,6 @@
 from django.db import models
 
-# Create your models here.
+class Image(models.Model):
+    image = models.ImageField(upload_to='media/')
+    upoaded_at = models.DateTimeField(auto_now=True)
+    last_edited_at = models.DateTimeField(auto_now_add=True)
