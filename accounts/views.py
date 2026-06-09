@@ -5,4 +5,4 @@ from rest_framework import generics
 
 class RegisterView(generics.ListCreateAPIView):
     serializer_class = RegisterSerializer
-    # queryset = User.objects.all()
+    queryset = User.objects.all()

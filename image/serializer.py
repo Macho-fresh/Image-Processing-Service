@@ -1,7 +1,7 @@
 from rest_framework import serializers
-from .models import Image
+from .models import Images
 
 class ImageSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Image
+        model = Images
         fields = '__all__'

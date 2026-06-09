@@ -1,36 +1,47 @@
 from django.shortcuts import render
-from rest_framework import generics
+from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .serializer import ImageSerializer
-from .models import Image
+from .models import Images
 from PIL import Image, ImageFont, ImageDraw, ImageFilter
 
-class ImageView(generics.ListCreateAPIView):
+class ImageUploadView(generics.ListCreateAPIView):
     serializer_class = ImageSerializer
-    queryset = Image
+    queryset = Images.objects.all()
+    # permission_classes = [permissions.IsAuthenticated]
+
+class ImageView(APIView):
+    def get(self, request, id):
+        image = Images.objects.get(id=id)
+        return Response({
+            'image': image
+        })
 
 class RezizeImageView(APIView):
-    def get(self, request, id, width, height):
-        width = request.query_params.get('width')
-        height = request.query_params.get('height')
-        image = Image.objects.filter(id=id)
-        with Image.open(image) as im:
+    # permission_classes = [permissions.IsAuthenticated]
+    def get(self, request, id):
+        width = int(request.query_params.get('width'))
+        height = int(request.query_params.get('height'))
+        image = Images.objects.get(id=id)
+        with Image.open(image.image.path) as im:
             im_resized = im.resize((width, height))
+        im_resized.save(image.image.path)
 
         image = im_resized 
-        image.save()    
+        # image.save(im_resized)    
 
         return Response({
-            'image': im_resized,
+            'message': 'image resized succesfully',
             'width': width,
             'height': height
         })
     
 class RotateImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
     def get(self, request, id, angle):
         angle = request.query_params.get('angle')
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
 
         with Image.open(image) as im:
             im_rotated = im.rotate(angle=angle)
@@ -44,13 +55,14 @@ class RotateImageView(APIView):
         })
 
 class CropImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
     def get(self, request, id, left, up, right, down):
         left = request.query_params.get('left')
         up = request.query_params.get('up')
         right = request.query_params.get('right')
         down = request.query_params.get('down')
 
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
         with Image.open(image) as im:
             (left, upper, right, lower) = (left, up, right, down)
             im_crop = im.crop((left, upper, right, lower))
@@ -65,16 +77,17 @@ class CropImageView(APIView):
         })    
 
 class WatermarkImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
     def get(self, request, id, text):
         text = request.query_params.get('text')
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
 
-        draw = ImageDraw.Draw(image)
+        draw = ImageDraw.Draw('image')
 
         # use a bitmap font
         font = ImageFont.load("arial.pil")
 
-        draw.text((10, 10), "hello", font=font) 
+        draw.text((10, 10), 'text', font=font) 
 
         image = draw 
         image.save()  
@@ -86,10 +99,12 @@ class WatermarkImageView(APIView):
         })   
 
 class FlipImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request, id, flip):
         flip = request.query_params.get(flip)
         # flip can be of two types FLIP_LEFT_RIGHT or FLIP_TOP_BOTTOM 
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
 
         if flip == 'FLIP_LEFT_RIGHT':
             with Image.open(image)as im:
@@ -106,8 +121,10 @@ class FlipImageView(APIView):
         }) 
     
 class BlurImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request, id):
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
 
         with Image.open(image)as im:
                 im_blur = im.filter(ImageFilter.BLUR)
@@ -120,8 +137,10 @@ class BlurImageView(APIView):
         })         
 
 class GrayscaleImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request, id):
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
         img = Image.open(image)
         grayscale_img = img.convert('L')
 
@@ -133,8 +152,10 @@ class GrayscaleImageView(APIView):
         }) 
 
 class ConvertImageView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
     def get(self, request, id, format):  
-        image = Image.objects.filter(id=id)
+        image = Images.objects.filter(id=id)
         format = request.query_params.get('format')  
         # format must be in all caps (e.g., 'JPEG', 'PNG', 'GIF', 'BMP')
         img = Image.open(image)
