@@ -4,7 +4,6 @@ from .views import ImageView, BlurImageView, ImageUploadView, CropImageView, Fli
 urlpatterns = [
     path('upload-image/', ImageUploadView.as_view()),
     path('view-image/<int:id>/', ImageView.as_view()),
-
     path('blur-image/<int:id>/', BlurImageView.as_view()),
     path('crop-image/<int:id>/', CropImageView.as_view()),
     path('flip-image/<int:id>/', FlipImageView.as_view()),

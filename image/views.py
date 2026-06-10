@@ -38,136 +38,155 @@ class RezizeImageView(APIView):
         })
     
 class RotateImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-    def get(self, request, id, angle):
-        angle = request.query_params.get('angle')
-        image = Images.objects.filter(id=id)
+    # permission_classes = [permissions.IsAuthenticated]
+    def get(self, request, id):
+        angle = int(request.query_params.get('angle'))
+        image = Images.objects.get(id=id)
 
-        with Image.open(image) as im:
+        with Image.open(image.image.path) as im:
             im_rotated = im.rotate(angle=angle)
+        im_rotated.save(image.image.path)
 
         image = im_rotated 
-        image.save()
+        # image.save()
 
         return Response({
-            'image': im_rotated,
-            'angle': angle
+            'message': 'Image has been rotated',
+            'angle': f'{angle} degrees'
         })
 
 class CropImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-    def get(self, request, id, left, up, right, down):
-        left = request.query_params.get('left')
-        up = request.query_params.get('up')
-        right = request.query_params.get('right')
-        down = request.query_params.get('down')
+    # permission_classes = [permissions.IsAuthenticated]
+    def get(self, request, id):
+        left = int(request.query_params.get('left'))
+        up = int(request.query_params.get('up'))
+        right = int(request.query_params.get('right'))
+        down = int(request.query_params.get('down'))
 
-        image = Images.objects.filter(id=id)
-        with Image.open(image) as im:
+        if right <= left:
+            return Response(
+                {'error': 'right must be greater than left'},
+                status=400
+            )
+
+        if down <= up:
+            return Response(
+                {'error': 'down must be greater than up'},
+                status=400
+            )
+
+        image = Images.objects.get(id=id)
+        with Image.open(image.image.path) as im:
             (left, upper, right, lower) = (left, up, right, down)
-            im_crop = im.crop((left, upper, right, lower))
+            im_crop = im.crop((left, up, right, down))
+        im_crop.save(image.image.path)
 
         image = im_crop 
-        image.save() 
+        # image.save() 
 
         return Response({
            
-            'cropped-image': im_crop
+            'message': 'Image has been cropped'
             
         })    
 
 class WatermarkImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-    def get(self, request, id, text):
-        text = request.query_params.get('text')
-        image = Images.objects.filter(id=id)
+    # permission_classes = [permissions.IsAuthenticated]
+    def get(self, request, id):
+        text = request.query_params.get('text','WaterMark')
+        image = Images.objects.get(id=id)
 
-        draw = ImageDraw.Draw('image')
+        image_obj = Image.open(image.image.path)
 
-        # use a bitmap font
-        font = ImageFont.load("arial.pil")
+        draw = ImageDraw.Draw(image_obj)
 
-        draw.text((10, 10), 'text', font=font) 
+        
+        font = ImageFont.load_default()
 
-        image = draw 
-        image.save()  
+        draw.text((70, 70), text, font=font) 
+        image_obj.save(image.image.path)
+        image = image_obj 
+        # image.save()  
 
         return Response({
            
-            'watermark-image': draw
+            'message': 'watermark has been added'
             
         })   
 
 class FlipImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    # permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, id, flip):
-        flip = request.query_params.get(flip)
+    def get(self, request, id):
+        flip = request.query_params.get('flip')
         # flip can be of two types FLIP_LEFT_RIGHT or FLIP_TOP_BOTTOM 
-        image = Images.objects.filter(id=id)
+        image = Images.objects.get(id=id)
 
         if flip == 'FLIP_LEFT_RIGHT':
-            with Image.open(image)as im:
+            with Image.open(image.image.path)as im:
                 im_flipped = im.transpose(method=Image.Transpose.FLIP_LEFT_RIGHT)
-
-        with Image.open(image)as im:
+            im_flipped.save(image.image.path)
+        with Image.open(image.image.path)as im:
                 im_flipped = im.transpose(method=Image.Transpose.FLIP_TOP_BOTTOM)
+        im_flipped.save(image.image.path)
 
         image = im_flipped 
-        image.save() 
+        # image.save() 
         return Response({
           
-            'flipped-image': im_flipped            
+            'message': 'image has been fipped'           
         }) 
     
 class BlurImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    # permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, id):
-        image = Images.objects.filter(id=id)
+        image = Images.objects.get(id=id)
 
-        with Image.open(image)as im:
+        with Image.open(image.image.path)as im:
                 im_blur = im.filter(ImageFilter.BLUR)
+        im_blur.save(image.image.path)
 
         image = im_blur
-        image.save() 
+        # image.save('image.jpg') 
         return Response({
 
-            'blurred-image': im_blur            
+            'message': 'Image has been blurred'            
         })         
 
 class GrayscaleImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    # permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request, id):
-        image = Images.objects.filter(id=id)
-        img = Image.open(image)
+        image = Images.objects.get(id=id)
+        img = Image.open(image.image.path)
         grayscale_img = img.convert('L')
-
+        grayscale_img.save(image.image.path)
         image = grayscale_img
-        image.save() 
+        # image.save() 
         return Response({
 
-            'grayscale_img': grayscale_img            
+            'message': 'Image has grayscale'            
         }) 
 
 class ConvertImageView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    # permission_classes = [permissions.IsAuthenticated]
 
-    def get(self, request, id, format):  
-        image = Images.objects.filter(id=id)
+    def get(self, request, id):  
+        image = Images.objects.get(id=id)
+        # print('hello')
         format = request.query_params.get('format')  
         # format must be in all caps (e.g., 'JPEG', 'PNG', 'GIF', 'BMP')
-        img = Image.open(image)
+        img = Image.open(image.image.path)
 
         # JPEG doesn't support transparency. Convert to 'RGB' first if needed.
         if img.mode in ('RGBA', 'P'):
             img = img.convert('RGB')
 
-        img.save('image', 'format') 
+        img.save(image.image.path, 'format') 
 
         image = img 
-        image.save() 
+        # image.save() 
         return Response({
-            'converted-image': img           
+            'message': 'Image has been converted'           
         }) 
